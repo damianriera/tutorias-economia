@@ -70,6 +70,9 @@ datos anteriores y el sitio los muestra al instante, sin volver a desplegar.
 
 `vercel.json` programa una llamada diaria a `/api/keepalive` para que Supabase
 no pause el proyecto gratuito por falta de uso (lo pausa tras 7 días sin actividad).
+Para que la consulta cuente como actividad, Vercel necesita `SUPABASE_SECRET_KEY`
+(o `SUPABASE_SERVICE_ROLE_KEY`); con la integración del Marketplace ya está cargada.
+Si igual se pausa: Supabase → *Resume project* (los datos no se pierden).
 
 ### 4. Apagar el sitio anterior
 Cuando el nuevo sitio funcione: GitHub → *Settings → Pages* → desactivar.
