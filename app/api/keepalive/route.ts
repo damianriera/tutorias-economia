@@ -14,10 +14,16 @@ export async function GET(request: NextRequest) {
     return NextResponse.json({ ok: false }, { status: 401 });
   }
   if (!supabaseConfigurado()) return NextResponse.json({ ok: false, error: "sin configuración" }, { status: 500 });
-  const supabase = createClient(SUPABASE_URL, SUPABASE_KEY, { auth: { persistSession: false } });
-  // Consulta liviana sin sesión: Postgres la rechaza por permisos (42501), y eso
-  // alcanza para registrar actividad sin exponer datos.
-  const { error } = await supabase.from("datos_transicion").select("id").limit(1);
-  const ok = !error || error.code === "42501";
-  return NextResponse.json({ ok, ...(ok ? {} : { error: error?.code }) }, { status: ok ? 200 : 500 });
+  // Con la clave secreta (solo en el servidor, la carga la integración de Vercel)
+  // la consulta se ejecuta de verdad: una consulta rechazada por permisos no
+  // alcanzó para que Supabase considere activo el proyecto, y lo pausó.
+  // Solo se cuenta filas: no se lee ni se devuelve ningún dato.
+  const secreta = process.env.SUPABASE_SECRET_KEY ?? process.env.SUPABASE_SERVICE_ROLE_KEY;
+  const supabase = createClient(SUPABASE_URL, secreta ?? SUPABASE_KEY, { auth: { persistSession: false } });
+  const { count, error } = await supabase.from("datos_transicion").select("id", { count: "exact", head: true });
+  const ok = !error && (secreta ? count !== null : true);
+  return NextResponse.json(
+    { ok, conClaveSecreta: Boolean(secreta), ...(error ? { error: error.code } : {}) },
+    { status: ok ? 200 : 500 },
+  );
 }
